@@ -31,11 +31,32 @@ export class DJAMMSClient {
         email,
         password
       });
-      
+
       if (error) throw error;
-      
+
       this.accessToken = data.session?.access_token || null;
-      return { success: true, user: data.user };
+
+      // Map Supabase user to our User type
+      const user = data.user ? {
+        id: data.user.id,
+        email: data.user.email!,
+        name: data.user.user_metadata?.name || data.user.email!.split('@')[0],
+        role: data.user.user_metadata?.role || 'user',
+        created_at: data.user.created_at || new Date().toISOString(),
+        metadata: data.user.user_metadata,
+        preferences: data.user.user_metadata?.preferences || {
+          auto_queue: false,
+          preferred_volume: 0.7,
+          favorite_genres: [],
+          notification_settings: {
+            track_start: true,
+            queue_updates: true,
+            system_alerts: false
+          }
+        }
+      } : null;
+
+      return { success: true, user };
     } catch (error: any) {
       console.error('Sign in error:', error);
       return { success: false, error: error.message || 'Sign in failed' };
