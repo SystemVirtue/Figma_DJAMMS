@@ -297,13 +297,20 @@ app.post("/make-server-4d0696b7/signup", async (c) => {
       return c.json({ error: 'Password must be at least 6 characters' }, 400);
     }
 
+    // Check if this is the first user (should be admin)
+    const { data: existingUsers } = await supabase.auth.admin.listUsers();
+    const isFirstUser = !existingUsers.users || existingUsers.users.length === 0;
+
+    // Determine role: first user becomes admin, or admin if email contains 'admin'
+    const role = isFirstUser || email.toLowerCase().includes('admin') ? 'admin' : 'user';
+
     // Create user in Supabase Auth
     const { data, error } = await supabase.auth.admin.createUser({
       email,
       password,
       user_metadata: {
         name,
-        role: 'user' // Default role for new users
+        role
       },
       email_confirm: true // Auto-confirm email for development
     });
@@ -337,7 +344,7 @@ app.post("/make-server-4d0696b7/signup", async (c) => {
       }
     };
 
-    console.log(`User created successfully: ${user.email}`);
+    console.log(`User created successfully: ${user.email} with role: ${user.role}`);
     return c.json({ success: true, user });
 
   } catch (error) {
