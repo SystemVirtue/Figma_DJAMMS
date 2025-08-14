@@ -135,7 +135,9 @@ export function AuthComponent({ onSignIn }: AuthComponentProps) {
             DJAMMS Authentication
           </DialogTitle>
           <DialogDescription>
-            Sign in to access the jukebox system or create a new account to get started
+            Sign in to access the jukebox system or create a new account to get started.
+            <br />
+            <strong>Admin access:</strong> First user or emails containing 'admin' get admin privileges.
           </DialogDescription>
         </DialogHeader>
         
