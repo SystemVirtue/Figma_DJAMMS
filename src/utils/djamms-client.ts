@@ -31,11 +31,32 @@ export class DJAMMSClient {
         email,
         password
       });
-      
+
       if (error) throw error;
-      
+
       this.accessToken = data.session?.access_token || null;
-      return { success: true, user: data.user };
+
+      // Map Supabase user to our User type
+      const user = data.user ? {
+        id: data.user.id,
+        email: data.user.email!,
+        name: data.user.user_metadata?.name || data.user.email!.split('@')[0],
+        role: data.user.user_metadata?.role || 'user',
+        created_at: data.user.created_at || new Date().toISOString(),
+        metadata: data.user.user_metadata,
+        preferences: data.user.user_metadata?.preferences || {
+          auto_queue: false,
+          preferred_volume: 0.7,
+          favorite_genres: [],
+          notification_settings: {
+            track_start: true,
+            queue_updates: true,
+            system_alerts: false
+          }
+        }
+      } : null;
+
+      return { success: true, user };
     } catch (error: any) {
       console.error('Sign in error:', error);
       return { success: false, error: error.message || 'Sign in failed' };
@@ -114,9 +135,30 @@ export class DJAMMSClient {
     try {
       const { data: { session }, error } = await this.supabase.auth.getSession();
       if (error) throw error;
-      
+
       this.accessToken = session?.access_token || null;
-      return { success: true, session, user: session?.user };
+
+      // Map Supabase user to our User type
+      const user = session?.user ? {
+        id: session.user.id,
+        email: session.user.email!,
+        name: session.user.user_metadata?.name || session.user.email!.split('@')[0],
+        role: session.user.user_metadata?.role || 'user',
+        created_at: session.user.created_at || new Date().toISOString(),
+        metadata: session.user.user_metadata,
+        preferences: session.user.user_metadata?.preferences || {
+          auto_queue: false,
+          preferred_volume: 0.7,
+          favorite_genres: [],
+          notification_settings: {
+            track_start: true,
+            queue_updates: true,
+            system_alerts: false
+          }
+        }
+      } : null;
+
+      return { success: true, session, user };
     } catch (error: any) {
       console.error('Get session error:', error);
       return { success: false, error: error.message || 'Session retrieval failed' };

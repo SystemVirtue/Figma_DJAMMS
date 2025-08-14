@@ -8,18 +8,18 @@ import { Badge } from './ui/badge';
 import { Alert, AlertDescription } from './ui/alert';
 import { ScrollArea } from './ui/scroll-area';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
-import { 
-  Search, 
-  Music, 
-  Plus, 
-  Play, 
-  Heart, 
+import {
+  Search,
+  Music,
+  Plus,
+  Play,
+  Heart,
   Clock,
   Loader2,
   Youtube,
   Share,
   Star,
-  User
+  User as UserIcon
 } from 'lucide-react';
 import { djamms } from '../utils/djamms-client';
 import type { User, SystemConfig, Track, Playlist, QueueItem } from '../types/djamms';
@@ -211,7 +211,7 @@ export function UserConsole({ user, systemConfig }: UserConsoleProps) {
           
           {user && (
             <div className="flex items-center gap-2">
-              <User className="h-4 w-4" />
+              <UserIcon className="h-4 w-4" />
               <span className="text-sm">{user.name}</span>
             </div>
           )}

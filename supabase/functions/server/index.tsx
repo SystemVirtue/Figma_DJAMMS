@@ -284,6 +284,123 @@ app.post("/make-server-4d0696b7/hardware/command", async (c) => {
   }
 });
 
+// User signup endpoint
+app.post("/make-server-4d0696b7/signup", async (c) => {
+  try {
+    const { email, password, name } = await c.req.json();
+
+    if (!email || !password || !name) {
+      return c.json({ error: 'Email, password, and name are required' }, 400);
+    }
+
+    if (password.length < 6) {
+      return c.json({ error: 'Password must be at least 6 characters' }, 400);
+    }
+
+    // Check if this is the first user (should be admin)
+    const { data: existingUsers } = await supabase.auth.admin.listUsers();
+    const isFirstUser = !existingUsers.users || existingUsers.users.length === 0;
+
+    // Determine role: first user becomes admin, or admin if email contains 'admin'
+    const role = isFirstUser || email.toLowerCase().includes('admin') ? 'admin' : 'user';
+
+    // Create user in Supabase Auth
+    const { data, error } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      user_metadata: {
+        name,
+        role
+      },
+      email_confirm: true // Auto-confirm email for development
+    });
+
+    if (error) {
+      console.log(`Signup error: ${error.message}`);
+      return c.json({ error: error.message }, 400);
+    }
+
+    if (!data.user) {
+      return c.json({ error: 'Failed to create user' }, 500);
+    }
+
+    // Create our custom user object
+    const user = {
+      id: data.user.id,
+      email: data.user.email!,
+      name: data.user.user_metadata.name,
+      role: data.user.user_metadata.role || 'user',
+      created_at: data.user.created_at || new Date().toISOString(),
+      metadata: data.user.user_metadata,
+      preferences: {
+        auto_queue: false,
+        preferred_volume: 0.7,
+        favorite_genres: [],
+        notification_settings: {
+          track_start: true,
+          queue_updates: true,
+          system_alerts: false
+        }
+      }
+    };
+
+    console.log(`User created successfully: ${user.email} with role: ${user.role}`);
+    return c.json({ success: true, user });
+
+  } catch (error) {
+    console.log(`Signup error: ${error}`);
+    return c.json({ error: error.message || 'Signup failed' }, 500);
+  }
+});
+
+// Demo admin creation endpoint (for development)
+app.post("/make-server-4d0696b7/create-demo-admin", async (c) => {
+  try {
+    const demoEmail = 'admin@djamms.local';
+    const demoPassword = 'admin123';
+    const demoName = 'DJAMMS Admin';
+
+    // Check if demo admin already exists
+    const { data: existingUsers } = await supabase.auth.admin.listUsers();
+    const adminExists = existingUsers.users?.some(user => user.email === demoEmail);
+
+    if (adminExists) {
+      return c.json({ error: 'Demo admin already exists', email: demoEmail }, 400);
+    }
+
+    // Create demo admin user
+    const { data, error } = await supabase.auth.admin.createUser({
+      email: demoEmail,
+      password: demoPassword,
+      user_metadata: {
+        name: demoName,
+        role: 'admin'
+      },
+      email_confirm: true
+    });
+
+    if (error) {
+      console.log(`Demo admin creation error: ${error.message}`);
+      return c.json({ error: error.message }, 400);
+    }
+
+    if (!data.user) {
+      return c.json({ error: 'Failed to create demo admin' }, 500);
+    }
+
+    console.log(`Demo admin created: ${demoEmail}`);
+    return c.json({
+      success: true,
+      message: 'Demo admin created successfully',
+      credentials: { email: demoEmail, password: demoPassword }
+    });
+
+  } catch (error) {
+    console.log(`Demo admin creation error: ${error}`);
+    return c.json({ error: error.message || 'Demo admin creation failed' }, 500);
+  }
+});
+
 // User session management
 app.post("/make-server-4d0696b7/session/register", async (c) => {
   try {
