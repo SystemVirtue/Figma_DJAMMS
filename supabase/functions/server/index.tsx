@@ -284,6 +284,68 @@ app.post("/make-server-4d0696b7/hardware/command", async (c) => {
   }
 });
 
+// User signup endpoint
+app.post("/make-server-4d0696b7/signup", async (c) => {
+  try {
+    const { email, password, name } = await c.req.json();
+
+    if (!email || !password || !name) {
+      return c.json({ error: 'Email, password, and name are required' }, 400);
+    }
+
+    if (password.length < 6) {
+      return c.json({ error: 'Password must be at least 6 characters' }, 400);
+    }
+
+    // Create user in Supabase Auth
+    const { data, error } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      user_metadata: {
+        name,
+        role: 'user' // Default role for new users
+      },
+      email_confirm: true // Auto-confirm email for development
+    });
+
+    if (error) {
+      console.log(`Signup error: ${error.message}`);
+      return c.json({ error: error.message }, 400);
+    }
+
+    if (!data.user) {
+      return c.json({ error: 'Failed to create user' }, 500);
+    }
+
+    // Create our custom user object
+    const user = {
+      id: data.user.id,
+      email: data.user.email!,
+      name: data.user.user_metadata.name,
+      role: data.user.user_metadata.role || 'user',
+      created_at: data.user.created_at || new Date().toISOString(),
+      metadata: data.user.user_metadata,
+      preferences: {
+        auto_queue: false,
+        preferred_volume: 0.7,
+        favorite_genres: [],
+        notification_settings: {
+          track_start: true,
+          queue_updates: true,
+          system_alerts: false
+        }
+      }
+    };
+
+    console.log(`User created successfully: ${user.email}`);
+    return c.json({ success: true, user });
+
+  } catch (error) {
+    console.log(`Signup error: ${error}`);
+    return c.json({ error: error.message || 'Signup failed' }, 500);
+  }
+});
+
 // User session management
 app.post("/make-server-4d0696b7/session/register", async (c) => {
   try {
