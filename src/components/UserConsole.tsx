@@ -211,7 +211,7 @@ export function UserConsole({ user, systemConfig }: UserConsoleProps) {
           
           {user && (
             <div className="flex items-center gap-2">
-              <User className="h-4 w-4" />
+              <UserIcon className="h-4 w-4" />
               <span className="text-sm">{user.name}</span>
             </div>
           )}
