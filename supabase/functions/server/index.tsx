@@ -353,6 +353,54 @@ app.post("/make-server-4d0696b7/signup", async (c) => {
   }
 });
 
+// Demo admin creation endpoint (for development)
+app.post("/make-server-4d0696b7/create-demo-admin", async (c) => {
+  try {
+    const demoEmail = 'admin@djamms.local';
+    const demoPassword = 'admin123';
+    const demoName = 'DJAMMS Admin';
+
+    // Check if demo admin already exists
+    const { data: existingUsers } = await supabase.auth.admin.listUsers();
+    const adminExists = existingUsers.users?.some(user => user.email === demoEmail);
+
+    if (adminExists) {
+      return c.json({ error: 'Demo admin already exists', email: demoEmail }, 400);
+    }
+
+    // Create demo admin user
+    const { data, error } = await supabase.auth.admin.createUser({
+      email: demoEmail,
+      password: demoPassword,
+      user_metadata: {
+        name: demoName,
+        role: 'admin'
+      },
+      email_confirm: true
+    });
+
+    if (error) {
+      console.log(`Demo admin creation error: ${error.message}`);
+      return c.json({ error: error.message }, 400);
+    }
+
+    if (!data.user) {
+      return c.json({ error: 'Failed to create demo admin' }, 500);
+    }
+
+    console.log(`Demo admin created: ${demoEmail}`);
+    return c.json({
+      success: true,
+      message: 'Demo admin created successfully',
+      credentials: { email: demoEmail, password: demoPassword }
+    });
+
+  } catch (error) {
+    console.log(`Demo admin creation error: ${error}`);
+    return c.json({ error: error.message || 'Demo admin creation failed' }, 500);
+  }
+});
+
 // User session management
 app.post("/make-server-4d0696b7/session/register", async (c) => {
   try {
